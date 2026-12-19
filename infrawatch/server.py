@@ -69,8 +69,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.path != "/api/tick":
             self.json(404, {"error": "Not found"})
             return
-        # A cross-origin browser cannot send the custom header without preflight,
-        # and we do not grant CORS. Reject foreign Origin explicitly as well.
+        # Uma página de outra origem não consegue enviar o cabeçalho personalizado sem preflight,
+        # e não habilitamos CORS. Rejeite também origens externas de forma explícita.
         origin = self.headers.get("Origin")
         host = self.headers["Host"]
         if self.headers.get("X-InfraWatch-Action") != "run-checks" or (origin and origin != f"http://{host}"):

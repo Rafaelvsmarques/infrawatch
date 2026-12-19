@@ -96,7 +96,7 @@ class MonitorTests(unittest.TestCase):
 
     def test_local_unreachable_port(self):
         with socket.socket() as sock:
-            sock.bind(("127.0.0.1", 0))  # explicitly bound but not listening
+            sock.bind(("127.0.0.1", 0))  # Socket vinculado explicitamente, mas ainda sem escuta.
             service = Service("Local", sock.getsockname()[1])
             self.assertEqual("down", local_tcp_probe(service).status)
 

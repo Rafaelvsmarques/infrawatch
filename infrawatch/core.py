@@ -43,7 +43,7 @@ class Result:
 
 
 DEMO_SERVICES = (Service("API gateway"), Service("Order worker"), Service("Database"))
-# One full demo cycle covers healthy, degradation, outage, recovery.
+# Um ciclo de demonstração cobre normalidade, degradação, indisponibilidade e recuperação.
 DEMO_SCENARIOS = (
     (("healthy", 32, "Synthetic response within budget"),
      ("healthy", 56, "Synthetic worker ready"),
@@ -134,8 +134,8 @@ class Monitor:
         self.db.row_factory = sqlite3.Row
         try:
             self.db.executescript(SCHEMA)
-            # Prevent mixing demo and local observations, or changing the service list
-            # without explicitly choosing a different database.
+            # Não misture observações fictícias e locais nem altere a lista de serviços
+            # sem escolher explicitamente outro banco de dados.
             signature = json.dumps([mode, [(s.name, s.port) for s in services]])
             old = self.db.execute("SELECT mode FROM settings LIMIT 1").fetchone()
             if old and old["mode"] != signature:
