@@ -1,0 +1,12 @@
+services:
+  infrawatch:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - monitor-data:/data
+    read_only: true
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+volumes:
+  monitor-data:

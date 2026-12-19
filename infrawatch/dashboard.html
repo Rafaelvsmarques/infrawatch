@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>InfraWatch · Service health</title>
+<style>
+:root{font-family:system-ui,-apple-system,sans-serif;color:#18253a;background:#f1f4f8;--ink:#18253a;--muted:#63748b;--panel:#fff;--line:#dce4ec;--teal:#00665b;--red:#b13239;--amber:#946000}
+*{box-sizing:border-box}body{margin:0}header{background:#12243a;color:white;padding:22px max(24px,calc((100% - 1200px)/2));display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}header strong{font-size:22px;letter-spacing:-.8px}header small{display:block;color:#b7c8dc;margin-top:3px}.brand{display:flex;align-items:center;gap:10px}.brand .mark{background:#35ae9c;color:#10293c;font-weight:900;border-radius:9px;width:38px;height:38px;display:grid;place-items:center}.top-link{color:#e0eef5;text-decoration:none;font-weight:650;font-size:14px}main{max-width:1248px;margin:auto;padding:30px 24px 56px}h1{font-size:29px;margin:0 0 6px;letter-spacing:-1px}h2{font-size:18px;margin:0 0 16px;letter-spacing:-.35px}.muted{color:var(--muted);font-size:14px}.toolbar{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:16px;margin-bottom:22px}.toolbar p{margin:0}button,.download{background:var(--teal);color:white;text-decoration:none;border:0;border-radius:7px;font-weight:650;padding:12px 15px;cursor:pointer;font-size:14px}button:disabled{opacity:.65;cursor:wait}.download{background:white;color:var(--ink);border:1px solid var(--line)}.actions{display:flex;gap:8px;flex-wrap:wrap}.mode{display:flex;align-items:flex-start;gap:12px;background:#e4f2f2;border:1px solid #bcdedd;padding:12px 14px;border-radius:8px;color:#21574f;margin-bottom:20px;font-size:14px}.mode strong{white-space:nowrap}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}.stat,.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}.stat .n{font-size:32px;font-weight:720;letter-spacing:-1px;margin-top:8px;font-variant-numeric:tabular-nums}.stat small{color:var(--muted)}.panel{margin:0 0 18px;overflow:hidden}.service-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.service{border:1px solid var(--line);border-radius:8px;padding:15px}.service div:first-child{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:650}.pill{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;font-size:12px;border-radius:20px;white-space:nowrap;font-weight:650}.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}.healthy{background:#e5f5ee;color:#17694a}.degraded{background:#fff3d7;color:var(--amber)}.down{background:#fde9e9;color:var(--red)}.service .metric{font-size:24px;font-weight:700;margin:16px 0 1px}.track{height:6px;background:#e6edf3;border-radius:6px;overflow:hidden;margin:7px 0 10px}.track i{display:block;height:100%;background:#279985;border-radius:6px}.service .detail{border-top:1px solid var(--line);padding-top:10px;color:var(--muted);line-height:1.45;min-height:45px;font-size:13px}.table-scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left;font-size:13px}thead{font-size:12px;color:var(--muted);background:#f5f8fa}th,td{padding:12px 10px;vertical-align:top}tr:not(:last-child) td{border-bottom:1px solid var(--line)}th:first-child,td:first-child{padding-left:10px}.empty{padding:20px 0;color:var(--muted)}.error{display:none;background:#fde9e9;color:var(--red);padding:12px;border-radius:8px;margin:0 0 12px}footer{color:var(--muted);font-size:12px;text-align:center}#stamp{font-variant-numeric:tabular-nums}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.service-grid{grid-template-columns:1fr}.toolbar{align-items:start}.mode{display:block}.mode strong{display:block;margin-bottom:4px}}@media(max-width:450px){main{padding:20px 12px}.stat,.panel{padding:13px}.stat .n{font-size:25px}header{padding:17px 12px}.top-link{font-size:12px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><div class="mark" aria-hidden="true">IW</div><div><strong>InfraWatch</strong><small>Infrastructure observability lab</small></div></div>
+ <a class="top-link" href="/metrics">Prometheus metrics ↗</a>
+</header>
+<main>
+ <div class="toolbar"><div><h1>Service health overview</h1><p id="stamp" class="muted">Waiting for the first check…</p></div><div class="actions"><a class="download" href="/api/incidents.csv">Export incidents CSV</a><button type="button" id="tick">Run checks now</button></div></div>
+ <div id="error" class="error" role="alert"></div>
+ <div class="mode"><strong id="mode">Loading…</strong><span id="modeText"></span></div>
+ <div class="grid" aria-label="Status summary">
+  <div class="stat"><small>Healthy services</small><div class="n" id="healthy">—</div></div>
+  <div class="stat"><small>Degraded / down</small><div class="n" id="unhealthy">—</div></div>
+  <div class="stat"><small>Open incidents</small><div class="n" id="active">—</div></div>
+  <div class="stat"><small>Check cycles</small><div class="n" id="runs">—</div></div>
+ </div>
+ <section class="panel"><h2>Monitored services</h2><div id="services" class="service-grid"></div></section>
+ <section class="panel"><h2>Incident history & alerts</h2><p class="muted">A non-healthy check opens or updates an incident; recovery closes it. Latest 100 records.</p><div class="table-scroll"><table><thead><tr><th>ID</th><th>Service</th><th>Status</th><th>Peak</th><th>Opened (UTC)</th><th>Closed (UTC)</th><th>Latest finding</th></tr></thead><tbody id="incidents"></tbody></table></div></section>
+ <section class="panel"><h2>Probe event log</h2><p class="muted">Latest 100 observations; detailed diagnostics are limited to the probe type.</p><div class="table-scroll"><table><thead><tr><th>Cycle</th><th>Time (UTC)</th><th>Service</th><th>Status</th><th>Latency</th><th>Finding</th></tr></thead><tbody id="logs"></tbody></table></div></section>
+ <footer>InfraWatch 0.1 · Availability is a sample of reachable checks, not a production SLA.</footer>
+</main>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const el = (tag, text, cls) => {const e=document.createElement(tag); if(text!==undefined)e.textContent=text; if(cls)e.className=cls; return e};
+const pill = status => el("span",status,"pill "+status);
+const date = value => value ? value.slice(0,19).replace("T"," ") : "—";
+function fillTable(id, data, columns, map){
+ const body = byId(id); body.replaceChildren();
+ if(!data.length){const row=el("tr"),cell=el("td","No records yet.","empty");cell.colSpan=columns; row.append(cell); body.append(row);return}
+ for(const record of data){
+  const row=el("tr");
+  for(const value of map(record)){const cell=el("td");if(value instanceof Node)cell.append(value);else cell.textContent=value;row.append(cell)}
+  body.append(row);
+ }
+}
+function draw(data){
+ const healthy=data.services.filter(s=>s.status==="healthy").length;
+ byId("healthy").textContent=healthy;
+ byId("unhealthy").textContent=data.services.length-healthy;
+ byId("active").textContent=data.active_incidents;
+ byId("runs").textContent=data.runs;
+ byId("mode").textContent=data.mode==="demo"?"Synthetic demo":"Local TCP probes";
+ byId("modeText").textContent=data.mode==="demo"?"Simulated outages and recovery repeat every five cycles. Run checks to advance the scenario.":"Checks attempt TCP connections to explicitly configured loopback ports only. TCP reachability is not application health.";
+ byId("stamp").textContent=data.services.length?"Last check: "+date(data.services[0].checked_at)+" UTC":"No checks yet";
+ const parent=byId("services");parent.replaceChildren();
+ for(const service of data.services){
+  const box=el("article",undefined,"service");
+  const title=el("div");title.append(el("span",service.service),pill(service.status));box.append(title);
+  box.append(el("div",service.latency_ms+" ms","metric"),el("small","Last probe latency","muted"));
+  const meter=el("div",undefined,"track"),bar=el("i");bar.style.width=service.availability_pct+"%";meter.append(bar);box.append(meter);
+  box.append(el("p","Sample availability: "+service.availability_pct+"%","muted"),el("div",service.detail,"detail"));parent.append(box);
+ }
+ fillTable("incidents",data.incidents,7,i=>[i.id,i.service,i.closed_at?pill("healthy"):pill(i.current_status),pill(i.peak_status),date(i.opened_at),date(i.closed_at),i.detail]);
+ fillTable("logs",data.logs,6,l=>[l.run_id,date(l.checked_at),l.service,pill(l.status),l.latency_ms+" ms",l.detail]);
+}
+function error(message){const box=byId("error");box.textContent=message;box.style.display=message?"block":"none"}
+async function refresh(){
+ try{const response=await fetch("/api/state");if(!response.ok)throw Error("State request failed ("+response.status+")");draw(await response.json());error("")}catch(exc){error(exc.message)}
+}
+byId("tick").addEventListener("click",async()=>{
+ const button=byId("tick");button.disabled=true;button.textContent="Checking…";
+ try{const response=await fetch("/api/tick",{method:"POST",headers:{"X-InfraWatch-Action":"run-checks"}});if(!response.ok)throw Error("Check failed ("+response.status+")");await refresh()}catch(exc){error(exc.message)}finally{button.disabled=false;button.textContent="Run checks now"}
+});
+refresh();setInterval(refresh,5000);
+</script>
+</body>
+</html>
