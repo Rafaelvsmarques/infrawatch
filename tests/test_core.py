@@ -1,6 +1,9 @@
 import csv
 import io
 import socket
+import sqlite3
+import threading
+from concurrent.futures import ThreadPoolExecutor
 import tempfile
 import unittest
 from pathlib import Path
@@ -77,6 +80,39 @@ class MonitorTests(unittest.TestCase):
                 another.close()
             with self.assertRaises(ValueError):
                 Monitor(path, (Service("Other", 80),), mode="local")
+
+    def test_concurrent_monitors_do_not_repeat_a_demo_cycle(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = str(Path(temp) / "db.sqlite3")
+            first = Monitor(path)
+            second = Monitor(path)
+            blocker = sqlite3.connect(path)
+            ready = [threading.Event(), threading.Event()]
+            try:
+                blocker.execute("BEGIN IMMEDIATE")
+
+                def trace(index, sql):
+                    if sql.startswith(("BEGIN IMMEDIATE", "INSERT INTO runs")):
+                        ready[index].set()
+
+                first.db.set_trace_callback(lambda sql: trace(0, sql))
+                second.db.set_trace_callback(lambda sql: trace(1, sql))
+                with ThreadPoolExecutor(max_workers=2) as workers:
+                    jobs = [workers.submit(monitor.tick) for monitor in (first, second)]
+                    try:
+                        # As duas instâncias devem disputar o bloqueio antes que um ciclo prossiga.
+                        self.assertTrue(all(event.wait(2) for event in ready))
+                    finally:
+                        blocker.rollback()
+                    self.assertEqual(sorted(job.result(timeout=5) for job in jobs), [1, 2])
+                state = first.state()
+                gateway = next(service for service in state["services"] if service["service"] == "API gateway")
+                self.assertEqual(gateway["status"], "degraded")
+                self.assertEqual(state["active_incidents"], 1)
+            finally:
+                blocker.close()
+                first.close()
+                second.close()
 
     def test_invalid_input(self):
         for name in ("", "=formula", "a\nunsafe", "a" * 65):

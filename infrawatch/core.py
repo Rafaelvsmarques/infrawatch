@@ -155,9 +155,12 @@ class Monitor:
         """Probe each configured service exactly once and persist one atomic run."""
         log_entries = []
         with self.lock:
-            cycle = self.db.execute("SELECT COALESCE(MAX(id),0)+1 FROM runs").fetchone()[0]
-            checked_at = utc_now()
             with self.db:
+                # O lock Python protege apenas esta instância. Reserve também a escrita
+                # no SQLite antes de calcular o ciclo, para não repetir um cenário.
+                self.db.execute("BEGIN IMMEDIATE")
+                cycle = self.db.execute("SELECT COALESCE(MAX(id),0)+1 FROM runs").fetchone()[0]
+                checked_at = utc_now()
                 run_id = self.db.execute("INSERT INTO runs(checked_at) VALUES(?)", (checked_at,)).lastrowid
                 for service in self.services:
                     result = demo_probe(service, cycle) if self.mode == "demo" else local_tcp_probe(service)
