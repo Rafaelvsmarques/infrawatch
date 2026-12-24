@@ -115,3 +115,7 @@ flowchart LR
 **Limitations / Limitações:** sample reachability does not equal time-weighted uptime or a real SLA. No application-level HTTP validation, production-grade authentication, distributed collection, high availability, telemetry retention or external notification system. UI alerts are on-screen incidents, not email/SMS alerts. Intended only for trusted local development; use synthetic data unless monitoring your own local service. / Disponibilidade amostral não corresponde ao SLA em produção. Sem autenticação, retenção de telemetria, alta disponibilidade ou sistema externo de notificações. Alertas são incidentes no painel, não e-mail/SMS. Uso restrito a desenvolvimento local confiável.
 
 **Evolução aberta / Open enhancement:** [integração com Prometheus — issue #1](https://github.com/Rafaelvsmarques/infrawatch/issues/1). A exposição de métricas já existe; a integração externa precisa de validação específica.
+
+### Validação de scrape local
+
+[validate_scrape.py](validate_scrape.py) executa um teste HTTP real em porta efêmera de loopback, verificando cinco ciclos, métricas, incidente e recuperação. `python validate_scrape.py` — 1 teste local aprovado. [prometheus.local.yml](prometheus.local.yml) fornece configuração local; com o binário Prometheus previamente instalado e InfraWatch em 127.0.0.1:8080, use `prometheus --config.file=prometheus.local.yml --web.listen-address=127.0.0.1:9090`. O motor Prometheus não estava disponível neste ambiente, portanto não houve teste de ingestão pelo motor; a issue #1 continua aberta.
