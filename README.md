@@ -2,6 +2,8 @@
 
 **Local infrastructure observability laboratory | Laboratório local de observabilidade de infraestrutura**
 
+[Início rápido](#início-rápido-português) · [English](#quick-start-english) · [Arquitetura](#architecture--arquitetura) · [CI](https://github.com/Rafaelvsmarques/infrawatch/actions)
+
 A runnable, dependency-free MVP for investigating service outages, degradation and recovery. Designed for IT support and infrastructure learners; all default demo observations are synthetic.
 
 ## Quick start (English)
@@ -111,3 +113,5 @@ flowchart LR
 - [Interview and learning guide / Guia de entrevista](INTERVIEW_GUIDE.md)
 
 **Limitations / Limitações:** sample reachability does not equal time-weighted uptime or a real SLA. No application-level HTTP validation, production-grade authentication, distributed collection, high availability, telemetry retention or external notification system. UI alerts are on-screen incidents, not email/SMS alerts. Intended only for trusted local development; use synthetic data unless monitoring your own local service. / Disponibilidade amostral não corresponde ao SLA em produção. Sem autenticação, retenção de telemetria, alta disponibilidade ou sistema externo de notificações. Alertas são incidentes no painel, não e-mail/SMS. Uso restrito a desenvolvimento local confiável.
+
+**Evolução aberta / Open enhancement:** [integração com Prometheus — issue #1](https://github.com/Rafaelvsmarques/infrawatch/issues/1). A exposição de métricas já existe; a integração externa precisa de validação específica.
