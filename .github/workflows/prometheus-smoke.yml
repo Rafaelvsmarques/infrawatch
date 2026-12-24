@@ -1,0 +1,20 @@
+name: Local Prometheus smoke test
+on:
+  push:
+    paths: ['validate_prometheus.py', 'validate_scrape.py', 'prometheus.local.yml', 'infrawatch/**', '.github/workflows/prometheus-smoke.yml']
+  pull_request:
+    paths: ['validate_prometheus.py', 'validate_scrape.py', 'prometheus.local.yml', 'infrawatch/**', '.github/workflows/prometheus-smoke.yml']
+permissions:
+  contents: read
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends prometheus
+      - run: python validate_scrape.py
+      - run: python validate_prometheus.py
